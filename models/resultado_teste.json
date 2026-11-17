@@ -1,0 +1,84 @@
+{
+ "checkpoint_md5": "b4eb138fa4e9ee03ddd8be9910ec2373",
+ "epoca_escolhida": 8,
+ "f1_macro_validacao": 0.9161,
+ "n_teste": 74,
+ "acuracia": 0.9324,
+ "f1_macro": 0.867,
+ "por_classe": {
+  "infarto": {
+   "n": 4,
+   "precisao": 0.5,
+   "sensibilidade": 0.75,
+   "f1": 0.6,
+   "sensibilidade_IC95_wilson": [
+    0.301,
+    0.954
+   ]
+  },
+  "batimento_anormal": {
+   "n": 35,
+   "precisao": 1.0,
+   "sensibilidade": 0.886,
+   "f1": 0.939,
+   "sensibilidade_IC95_wilson": [
+    0.74,
+    0.955
+   ]
+  },
+  "historico_infarto": {
+   "n": 13,
+   "precisao": 0.867,
+   "sensibilidade": 1.0,
+   "f1": 0.929,
+   "sensibilidade_IC95_wilson": [
+    0.772,
+    1.0
+   ]
+  },
+  "normal": {
+   "n": 22,
+   "precisao": 1.0,
+   "sensibilidade": 1.0,
+   "f1": 1.0,
+   "sensibilidade_IC95_wilson": [
+    0.851,
+    1.0
+   ]
+  }
+ },
+ "matriz_confusao": {
+  "linhas_real_colunas_previsto": [
+   "infarto",
+   "batimento_anormal",
+   "historico_infarto",
+   "normal"
+  ],
+  "valores": [
+   [
+    3,
+    0,
+    1,
+    0
+   ],
+   [
+    3,
+    31,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    13,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    22
+   ]
+  ]
+ }
+}

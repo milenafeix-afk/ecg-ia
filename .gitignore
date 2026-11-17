@@ -1,0 +1,25 @@
+# Dados (baixados nos notebooks, nunca versionados)
+ptbxl/
+data/
+*.zip
+*.dat
+*.hea
+
+# Segredos
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Saídas temporárias
+outputs/
+amostras_*.png
+frontend/_teste_*.png
+
+# Imagens da base copiadas para testes locais (licença CC BY-NC; não versionar)
+amostras/

@@ -1,0 +1,65 @@
+{
+ "modelo": "ResNet18 pré-treinada no ImageNet + camada linear (D21)",
+ "classes": [
+  "infarto",
+  "batimento_anormal",
+  "historico_infarto",
+  "normal"
+ ],
+ "nomes": {
+  "infarto": "Infarto do miocárdio",
+  "batimento_anormal": "Batimento anormal",
+  "historico_infarto": "Histórico de infarto",
+  "normal": "Normal"
+ },
+ "saidas": {
+  "logits": "aplicar softmax para obter as probabilidades",
+  "mapa": "saída da layer4 (512 canais), para o CAM da D5"
+ },
+ "entrada": {
+  "nome": "imagem",
+  "largura": 768,
+  "altura": 512,
+  "canais": "RGB",
+  "formato": "NCHW float32",
+  "preprocessamento": "letterbox: redimensiona mantendo a proporção (bilinear), completa com branco (255, 255, 255) e centraliza; depois divide por 255 e normaliza com media/desvio",
+  "media": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "desvio": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ },
+ "onnx": "modelo_ecg.onnx",
+ "onnx_md5": "69865e948f7d4d86f86b5320fda8c6f2",
+ "opset": 17,
+ "base": "Kaggle kanishkarathore1604/ecg-image (CC BY-NC 4.0), cópia da base Mendeley de Khan et al.",
+ "divisao": {
+  "treino": {
+   "infarto": 21,
+   "batimento_anormal": 163,
+   "historico_infarto": 60,
+   "normal": 99
+  },
+  "validacao": {
+   "infarto": 5,
+   "batimento_anormal": 35,
+   "historico_infarto": 13,
+   "normal": 21
+  },
+  "teste": {
+   "infarto": 4,
+   "batimento_anormal": 35,
+   "historico_infarto": 13,
+   "normal": 22
+  }
+ },
+ "semente": 42,
+ "epoca_escolhida": 8,
+ "torch": "2.14.1+cu130",
+ "data_exportacao": "2026-11-11"
+}

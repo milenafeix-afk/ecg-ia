@@ -1,0 +1,16 @@
+# Execução local (computador com 4 GB de RAM, sem GPU). Sem PyTorch: inferência com ONNX Runtime.
+# Versões testadas em 16/11/2026 com Python 3.12.
+numpy==2.5.5
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+onnxruntime==1.32.0
+onnx==1.23.2              # lê os pesos da camada final do modelo, para o mapa de ativação (CAM)
+fastapi==0.163.1
+uvicorn==0.54.0
+python-dotenv==1.2.4
+httpx==0.28.1             # chamadas ao Gemini (chatbot)
+fpdf2==2.9.0              # relatório em PDF
+
+# Testes
+pytest==9.2.0
+pandas                    # usado só pelos testes antigos da PTB-XL (fora do MVP)

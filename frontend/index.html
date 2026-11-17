@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Análise de ECG com IA</title>
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="coracao" aria-hidden="true">♥</span>
+      <div>
+        <h1>Análise de imagens de ECG com IA</h1>
+        <p class="sub">Projeto acadêmico · Projetos de Inovação com IA · IFSC</p>
+      </div>
+    </div>
+    <p id="estadoServidor" class="estado" role="status">Verificando o servidor…</p>
+  </header>
+
+  <div class="aviso-fixo" role="note">
+    <strong>Ferramenta experimental e educacional.</strong>
+    Não é diagnóstico, não foi validada clinicamente e não substitui a avaliação de um profissional de saúde.
+    Em caso de sintomas (dor no peito, falta de ar, desmaio), procure atendimento de emergência (SAMU 192).
+  </div>
+
+  <main class="grade">
+    <!-- 1. Envio -->
+    <section class="cartao" id="secEnvio" aria-labelledby="t1">
+      <h2 id="t1"><span class="num">1</span> Enviar a imagem do ECG</h2>
+      <label class="soltar" id="areaSoltar" for="arquivo">
+        <input type="file" id="arquivo" accept="image/png,image/jpeg">
+        <span class="soltar-titulo">Clique para escolher ou arraste a imagem aqui</span>
+        <span class="soltar-dica">PNG ou JPEG, até 10 MB</span>
+      </label>
+      <details class="instrucoes" open>
+        <summary>Como deve ser a imagem</summary>
+        <ul>
+          <li>ECG <strong>impresso de 12 derivações</strong>, no mesmo estilo das imagens da base de treino (folha inteira, deitada).</li>
+          <li>Imagem nítida, bem iluminada, sem cortes, sombras fortes ou reflexos.</li>
+          <li>Use apenas ECGs de <strong>bases públicas</strong>. Não envie exames com nome ou dados de pacientes.</li>
+          <li>A imagem é processada só na memória do servidor: não é gravada nem registrada.</li>
+        </ul>
+      </details>
+      <p id="nomeArquivo" class="discreto"></p>
+    </section>
+
+    <!-- 2. Conferir e visualizar -->
+    <section class="cartao largo" id="secVisor" aria-labelledby="t2" hidden>
+      <h2 id="t2"><span class="num">2</span> Conferir e visualizar</h2>
+      <div class="barra" role="toolbar" aria-label="Ferramentas da imagem">
+        <div class="grupo">
+          <button type="button" id="btGirarEsq" title="Girar 90° para a esquerda">⟲ Girar</button>
+          <button type="button" id="btGirarDir" title="Girar 90° para a direita">Girar ⟳</button>
+        </div>
+        <div class="grupo">
+          <button type="button" id="btRecortar" aria-pressed="false" title="Desenhe um retângulo sobre a imagem">✂ Recortar</button>
+          <button type="button" id="btSugestao" hidden>Usar recorte sugerido</button>
+          <button type="button" id="btSemRecorte" hidden>Sem recorte</button>
+        </div>
+        <div class="grupo">
+          <button type="button" id="btMenos" title="Diminuir zoom">−</button>
+          <button type="button" id="btMais" title="Aumentar zoom">+</button>
+          <button type="button" id="btAjustar" title="Mostrar a imagem inteira">Inteira</button>
+        </div>
+        <div class="grupo" id="grupoMapa" hidden>
+          <label class="interruptor"><input type="checkbox" id="chkMapa" checked> Mapa de calor</label>
+          <label class="deslizante">Intensidade <input type="range" id="opacidade" min="0" max="100" value="65"></label>
+        </div>
+      </div>
+
+      <div class="visor" id="visor" tabindex="0" aria-label="Visualização do ECG. Use a roda do mouse para zoom e arraste para mover.">
+        <div class="palco" id="palco">
+          <img id="imgBase" alt="Imagem do ECG enviada">
+          <img id="imgMapa" alt="" aria-hidden="true" hidden>
+          <div id="caixaRecorte" class="caixa-recorte" hidden></div>
+        </div>
+      </div>
+      <p class="discreto">Roda do mouse: zoom · arrastar: mover · <span id="infoRecorte">sem recorte</span></p>
+
+      <div class="derivacoes" aria-label="Navegar pelas derivações">
+        <span class="rotulo">Ir para a derivação <small>(posição aproximada, layout 3×4)</small>:</span>
+        <div id="botoesDerivacoes" class="botoes-derivacoes"></div>
+      </div>
+
+      <div class="acoes">
+        <button type="button" id="btAnalisar" class="primario">Analisar imagem</button>
+        <span id="carregando" class="carregando" hidden>Analisando…</span>
+      </div>
+    </section>
+
+    <!-- 3. Resultado -->
+    <section class="cartao largo resultado" id="secResultado" aria-labelledby="t3" aria-live="polite" hidden>
+      <h2 id="t3"><span class="num">3</span> Resultado</h2>
+      <div id="blocoQualidade"></div>
+      <div id="blocoClassificacao" hidden>
+        <div class="destaque">
+          <p class="rotulo">Classe com maior pontuação</p>
+          <p id="classePrevista" class="classe"></p>
+          <p id="pontuacaoPrevista" class="pontos"></p>
+        </div>
+        <div id="avisoInfarto" class="alerta-forte" role="alert" hidden></div>
+        <div id="avisoConfianca" class="alerta" hidden></div>
+        <div id="barras" class="barras"></div>
+        <p id="notaPontuacao" class="nota"></p>
+        <h3>O que esta classe significa</h3>
+        <p id="explicacao"></p>
+        <h3>Mapa de calor</h3>
+        <p id="notaMapa" class="nota"></p>
+      </div>
+      <details class="limitacoes">
+        <summary>Limitações do modelo</summary>
+        <ul id="listaLimitacoes"></ul>
+      </details>
+      <div class="acoes">
+        <button type="button" id="btPdf" class="primario">Baixar relatório em PDF</button>
+        <span id="carregandoPdf" class="carregando" hidden>Gerando PDF…</span>
+      </div>
+    </section>
+
+    <!-- 4. Chatbot -->
+    <section class="cartao" id="secChat" aria-labelledby="t4" hidden>
+      <h2 id="t4"><span class="num">4</span> Tire dúvidas sobre o resultado</h2>
+      <p class="nota">O assistente usa o Gemini (Google). Ele recebe <strong>somente</strong> o resultado da análise
+        (classe e pontuações), nunca a imagem. Não digite nomes, documentos ou outros dados pessoais.
+        O assistente não dá diagnóstico nem indica tratamento.</p>
+      <div id="mensagens" class="mensagens" aria-live="polite"></div>
+      <form id="formChat" class="form-chat">
+        <label for="pergunta" class="sr">Sua pergunta</label>
+        <input id="pergunta" type="text" maxlength="500" autocomplete="off"
+               placeholder="Ex.: o que significa batimento anormal?">
+        <button type="submit" id="btEnviar" class="primario">Enviar</button>
+      </form>
+      <div class="sugestoes" id="sugestoes">
+        <button type="button">O que este resultado quer dizer?</button>
+        <button type="button">Por que as porcentagens não são a chance de ter a doença?</button>
+        <button type="button">O que são as 12 derivações?</button>
+      </div>
+    </section>
+
+    <!-- Sobre o modelo -->
+    <section class="cartao largo" id="secModelo" aria-labelledby="t5">
+      <h2 id="t5">Sobre o modelo</h2>
+      <div id="infoModelo" class="discreto">Carregando…</div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    Base de dados: Kaggle <em>kanishkarathore1604/ecg-image</em> (CC BY-NC 4.0), cópia da base de imagens de ECG
+    de Khan et al. (Mendeley Data). Uso acadêmico, sem fins comerciais.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

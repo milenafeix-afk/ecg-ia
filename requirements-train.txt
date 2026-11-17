@@ -1,0 +1,12 @@
+# Treino e experimentos no Google Colab (PyTorch e torchvision já vêm instalados no Colab).
+# Notebook 02 (preparação dos dados e treino, D17 a D22):
+pandas
+numpy
+pillow
+scikit-learn
+matplotlib
+onnx
+onnxruntime
+# Só para o notebook 01 (PTB-XL, fora do MVP desde D17):
+wfdb
+opencv-python-headless
