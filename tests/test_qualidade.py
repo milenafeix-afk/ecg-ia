@@ -39,6 +39,14 @@ def test_imagens_ruins_recusadas(ecg, nome, fabricar, esperado):
     assert esperado in codigos(q)
 
 
+@pytest.mark.parametrize("semente,clara", [(0, False), (1, False), (2, True)])
+def test_foto_que_nao_e_ecg_recusada(semente, clara):
+    """Achado da desenvolvedora em 17/11: uma foto de turma passava no controle (D34)."""
+    q = avaliar_qualidade(it.foto_cartao(semente, clara))
+    assert not q.aprovada
+    assert "nao_parece_ecg" in codigos(q) or "poucas_faixas" in codigos(q)
+
+
 def test_bordas_geram_sugestao_de_recorte(ecg):
     q = avaliar_qualidade(it.com_bordas(ecg, 250))
     assert q.aprovada
