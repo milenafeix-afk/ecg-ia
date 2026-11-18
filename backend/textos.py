@@ -10,12 +10,11 @@ AVISO_GERAL = (
     "Não é diagnóstico, não foi validada clinicamente e não substitui a avaliação de um profissional de saúde."
 )
 
-# [PENDENTE] Texto provisório, redigido em 16/11/2026: precisa da aprovação da desenvolvedora (CLAUDE.md).
+# Texto aprovado pela desenvolvedora em 17/11/2026 (D33).
 AVISO_INFARTO = (
     "Atenção: o modelo associou esta imagem à classe \"infarto do miocárdio\" da base de treino. "
     "Isso NÃO confirma um infarto: o modelo é experimental, a classe tem poucos exemplos e o resultado dela "
-    "é pouco confiável. Se uma pessoa estiver com dor no peito, falta de ar ou mal-estar neste momento, "
-    "não espere por esta ferramenta: procure atendimento de emergência (SAMU 192)."
+    "é pouco confiável. A interpretação de um ECG deve ser feita por um profissional de saúde."
 )
 
 AVISO_PONTUACAO = (
