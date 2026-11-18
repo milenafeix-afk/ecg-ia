@@ -527,6 +527,8 @@ async function baixarPdf() {
 // ------------------------------------------------------------------ chatbot
 
 function adicionarMensagem(papel, texto) {
+  // O Gemini às vezes marca negrito com **asteriscos**: tira os asteriscos (o texto continua sendo só texto)
+  if (papel === "assistente") texto = texto.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ");
   const m = el("div", "msg " + papel, texto);
   $("mensagens").append(m);
   $("mensagens").scrollTop = $("mensagens").scrollHeight;
