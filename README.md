@@ -6,29 +6,34 @@ Aplicação web que recebe a imagem de um ECG de 12 derivações (no mesmo estil
 
 > **Aviso:** ferramenta **acadêmica e educacional**. Não é um dispositivo médico, não foi validada clinicamente e não substitui a avaliação de um profissional de saúde. Um resultado "normal" **não** significa que o coração está saudável.
 
-## Status
+## Como executar (5 comandos)
 
-🚧 **Em desenvolvimento.** Sistema completo e funcionando com o modelo treinado e o controle de qualidade calibrado. Faltam a chave do chatbot, o Git e a documentação final.
+Pré-requisitos: [Python 3.12](https://www.python.org/downloads/) e [Git](https://git-scm.com/downloads). Não precisa de GPU: o modelo treinado já está no repositório e roda na CPU. Comandos para o PowerShell do Windows:
+
+```powershell
+git clone https://github.com/milenafeix-afk/ecg-ia.git
+cd ecg-ia
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn backend.app:app --port 8000
+```
+
+Depois, abra **http://localhost:8000** no navegador. A documentação automática da API fica em http://localhost:8000/docs.
+
+- **Linux ou macOS:** troque `.venv\Scripts\python` por `.venv/bin/python`.
+- **Imagens para testar:** use imagens da base pública (Kaggle `kanishkarathore1604/ecg-image`). As imagens da base não ficam no repositório por causa da licença.
+- **Chatbot (opcional):** copie `.env.example` para `.env` e preencha `GEMINI_API_KEY` com uma chave gratuita do Google AI Studio. Sem a chave, todo o resto funciona e o chat avisa que não está configurado.
+
+## Status
 
 | Módulo | Situação |
 |---|---|
 | Verificação da base do Kaggle | Feita: 3.951 arquivos, 491 imagens únicas (D20) |
-| Preparação dos dados e treino (Colab) | Feito em 11/11/2026 (`training/notebooks/02_preparo_e_treino.ipynb`). Modelo em `models/` |
+| Preparação dos dados e treino (Colab) | ResNet18 (notebook 02, 11/11/2026) e comparação com ConvNeXt (caderno 04, 18/11/2026). Modelo do site em `models/` |
 | Controle de qualidade da imagem | Calibrado com as 491 imagens reais (caderno 03): aceita 491/491 e recusa 240/240 versões estragadas (D32) |
-| API (FastAPI) | Implementada e testada com um modelo falso de teste |
+| API (FastAPI) | Implementada; testes automáticos e conferência com o modelo real |
 | Mapa de ativação (CAM), PDF e chatbot | Implementados e testados. O chatbot precisa da chave do Gemini |
-| Front-end | Implementado e conferido no navegador com o modelo falso |
-| Gerador de imagens sintéticas | Usado só nos testes automáticos (fora do MVP desde D17) |
-
-## Como executar (Windows)
-
-1. Instale o Python 3.12 e, na pasta do projeto, crie o ambiente: `python -m venv .venv`
-2. Instale as dependências: `.venv\Scripts\python -m pip install -r requirements.txt`
-3. Coloque o modelo em `models/`: `modelo_ecg.onnx`, `modelo_ecg.json` e, se quiser as métricas na tela e no PDF, `resultado_teste.json` (gerados pelo notebook 02 no Google Drive, em `MyDrive/ecg-ia/treino_02/`).
-4. (Opcional, para o chatbot) Copie `.env.example` para `.env` e preencha `GEMINI_API_KEY`.
-5. Inicie o servidor: `.venv\Scripts\python -m uvicorn backend.app:app --port 8000` e abra http://localhost:8000
-
-Sem o modelo, o site abre e faz só o controle de qualidade. A documentação automática da API fica em http://localhost:8000/docs.
+| Front-end | Implementado e conferido no navegador com o modelo real |
 
 ## API
 
@@ -42,18 +47,26 @@ Sem o modelo, o site abre e faz só o controle de qualidade. A documentação au
 
 A imagem vai no corpo da requisição (não como formulário) para o servidor nunca gravá-la em arquivo temporário.
 
-## Resultados no conjunto de teste
+## Modelo e resultados
 
-Medidos uma única vez, em 74 imagens que o modelo não viu no treino (D30). O teste é pequeno: os intervalos de confiança são largos.
+O site usa uma **ConvNeXt-Tiny** pré-treinada no ImageNet-22k e ajustada às 4 classes (D35 a D37). Ela foi escolhida, pela validação, entre três candidatas treinadas com a mesma divisão dos dados:
+
+| Modelo | F1 macro na validação | Acurácia no teste | F1 macro no teste |
+|---|---|---|---|
+| ResNet18 (ImageNet) | 0,916 | 93,2% (69/74) | 0,867 |
+| ConvNeXt-Tiny pré-treinada em imagens de ECG ([fmenegui/pretrained_image_ecg_doc](https://huggingface.co/fmenegui/pretrained_image_ecg_doc)) | 0,857 | 90,5% (67/74) | 0,761 |
+| **ConvNeXt-Tiny (ImageNet-22k), modelo do site** | **0,941** | **95,9% (71/74)** | **0,931** |
+
+Resultados por classe do modelo do site, medidos uma única vez em 74 imagens que o modelo não viu no treino. O teste é pequeno: os intervalos de confiança são largos, e a diferença para a ResNet18 não é estatisticamente comprovada (McNemar, p = 0,50).
 
 | Classe | Imagens | Precisão | Sensibilidade | IC 95% da sensibilidade |
 |---|---|---|---|---|
-| Infarto do miocárdio | 4 | 0,50 | 0,75 | 0,30 a 0,95 |
-| Batimento anormal | 35 | 1,00 | 0,89 | 0,74 a 0,95 |
-| Histórico de infarto | 13 | 0,87 | 1,00 | 0,77 a 1,00 |
+| Infarto do miocárdio | 4 | 1,00 | 0,75 | 0,30 a 0,95 |
+| Batimento anormal | 35 | 1,00 | 0,94 | 0,81 a 0,98 |
+| Histórico de infarto | 13 | 0,81 | 1,00 | 0,77 a 1,00 |
 | Normal | 22 | 1,00 | 1,00 | 0,85 a 1,00 |
 
-Acurácia 93,2% (69 de 74) e F1 macro 0,867. **Precisão:** das vezes em que o modelo disse a classe, quantas estavam certas. **Sensibilidade:** dos exemplos da classe, quantos o modelo encontrou.
+**Precisão:** das vezes em que o modelo disse a classe, quantas estavam certas. **Sensibilidade:** dos exemplos da classe, quantos o modelo encontrou. Os pesos do modelo ficam divididos em dois arquivos `.bin` (limite de 100 MB do GitHub); o resultado é idêntico ao do arquivo original.
 
 ## Classes avaliadas
 
@@ -67,10 +80,10 @@ frontend/    Interface web (HTML, CSS e JavaScript puro)
 models/      Modelo exportado (ONNX) e metadados
 training/    Código e notebooks do Colab
 tests/       Testes automatizados
-docs/        Decisões técnicas e cronograma (docs/arquivo/: documentos fora do MVP)
+docs/        Decisões técnicas, requisitos e cronograma (docs/arquivo/: documentos fora do MVP)
 ```
 
-## Como rodar os testes atuais
+## Como rodar os testes
 
 ```bash
 .venv\Scripts\python -m pytest tests/
