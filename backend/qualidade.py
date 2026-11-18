@@ -43,6 +43,12 @@ LIMITES = {
     "proporcao_min": 1.2,
     "proporcao_max": 1.75,
     "grade_razao_min": 15.0,   # ruído aleatório dá ~10; imagens reais da base, 20–134 (D31)
+    # "Estilo da base" (D34): a imagem precisa se parecer com as 491 imagens reais da base.
+    # Valores medidos nelas (caderno 03): brilho 236–243, traçado 1,7–3,4%, sempre 4 faixas,
+    # quadro rosa do papel milimetrado sempre presente. Os limites deixam uma margem.
+    "estilo_brilho_min": 200.0,
+    "estilo_tracado_max": 0.08,
+    "faixas_max": 5,
 }
 
 LARGURA_ANALISE = 1200  # a qualidade é medida numa cópia reduzida, por velocidade
@@ -169,7 +175,11 @@ def _linhas_longas(mascara: np.ndarray, eixo: int, fracao: float) -> list[int]:
     if idx.size == 0:
         return []
     grupos = np.split(idx, np.flatnonzero(np.diff(idx) > 2) + 1)
-    return [int(g.mean()) for g in grupos]
+    linhas: list[int] = []
+    for g in grupos:
+        # Grupo estreito = uma linha. Grupo largo = região de grade densa (linhas "grudadas"): vale pelas duas bordas.
+        linhas.extend([int(g.mean())] if g[-1] - g[0] < 6 else [int(g[0]), int(g[-1])])
+    return linhas
 
 
 def _limites(linhas: list[int], n: int, tinta: np.ndarray) -> tuple[int, int]:
@@ -187,18 +197,21 @@ def _limites(linhas: list[int], n: int, tinta: np.ndarray) -> tuple[int, int]:
     return (a, b) if b - a >= 0.2 * n else (0, n)
 
 
-def _area_grade(rgb: np.ndarray, tracado: np.ndarray) -> tuple[int, int, int, int]:
+def _area_grade(rgb: np.ndarray, tracado: np.ndarray) -> tuple[int, int, int, int, bool]:
     """
     Retângulo (x0, y0, x1, y1), em pixels, da área do traçado: o quadro rosa do papel milimetrado.
     Nas imagens da base, o cabeçalho (ID, textos e uma linha dupla grossa) fica FORA desse quadro.
-    Sem quadro rosa visível, devolve a imagem inteira.
+    O último valor diz se o quadro foi encontrado (pelo menos 1 linha rosa horizontal longa e 2 verticais).
+    Sem quadro rosa visível, a área é a imagem inteira.
     """
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-    rosa = (hsv[..., 1] >= 35) & ((hsv[..., 0] <= 12) | (hsv[..., 0] >= 160)) & (hsv[..., 2] >= 150)
+    rosa = (hsv[..., 1] >= 20) & ((hsv[..., 0] <= 12) | (hsv[..., 0] >= 160)) & (hsv[..., 2] >= 150)
     H, W = rosa.shape
-    y0, y1 = _limites(_linhas_longas(rosa, 0, 0.5), H, tracado.sum(axis=1))
-    x0, x1 = _limites(_linhas_longas(rosa, 1, 0.3), W, tracado.sum(axis=0))
-    return x0, y0, x1, y1
+    horizontais = _linhas_longas(rosa, 0, 0.5)
+    verticais = _linhas_longas(rosa, 1, 0.3)
+    y0, y1 = _limites(horizontais, H, tracado.sum(axis=1))
+    x0, x1 = _limites(verticais, W, tracado.sum(axis=0))
+    return x0, y0, x1, y1, len(horizontais) >= 1 and len(verticais) >= 2
 
 
 def _contar_faixas(tracado: np.ndarray) -> int:
@@ -272,7 +285,7 @@ def avaliar_qualidade(img: Image.Image) -> Qualidade:
     cinza = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     tracado = _mascara_tracado(rgb)
     largura, altura = img.size
-    gx0, gy0, gx1, gy1 = _area_grade(rgb, tracado)   # as faixas são contadas só dentro do quadro do traçado
+    gx0, gy0, gx1, gy1, tem_quadro = _area_grade(rgb, tracado)   # as faixas são contadas só dentro do quadro do traçado
 
     medidas = {
         "largura": largura,
@@ -316,8 +329,28 @@ def avaliar_qualidade(img: Image.Image) -> Qualidade:
         problema("poucas_faixas",
                  f"Foram encontradas {medidas['faixas']} faixa(s) de traçado; um ECG de 12 derivações "
                  f"tem pelo menos 3. O ECG pode estar incompleto ou não ser de 12 derivações.")
+    elif medidas["faixas"] > L["faixas_max"]:
+        problema("faixas_demais",
+                 f"Foram encontradas {medidas['faixas']} faixas de traçado; um ECG no layout 3×4 tem 4 "
+                 f"(3 de derivações + a tira de ritmo).")
     elif medidas["faixas"] < L["faixas_esperadas"]:
         aviso("faixas_abaixo", "Foram encontradas só 3 faixas de traçado (a tira de ritmo pode estar ausente).")
+
+    # Estilo da base (D34): só depois das checagens básicas, para a mensagem ficar clara
+    if not problemas:
+        motivos = []
+        if medidas["brilho"] < L["estilo_brilho_min"]:
+            motivos.append("o fundo não é claro como o papel de ECG")
+        if medidas["fracao_tracado"] > L["estilo_tracado_max"]:
+            motivos.append("há área escura demais para um traçado de ECG")
+        if not tem_quadro:
+            motivos.append("não foi encontrado o quadro rosa do papel milimetrado")
+        if medidas["grade"] < L["grade_razao_min"]:
+            motivos.append("não foi encontrada a grade do papel milimetrado")
+        if motivos:
+            problema("nao_parece_ecg",
+                     "A imagem não parece um ECG impresso no estilo aceito pela ferramenta: "
+                     + "; ".join(motivos) + ". Envie a folha inteira de um ECG de 12 derivações.")
 
     if not problemas:
         proporcao = largura / altura
@@ -325,8 +358,6 @@ def avaliar_qualidade(img: Image.Image) -> Qualidade:
             aviso("proporcao", "A proporção da imagem é diferente da de uma folha de ECG. Confira se ela está completa.")
         if largura < L["largura_recomendada"]:
             aviso("resolucao", f"Resolução baixa ({largura} px de largura). Recomendado: 1200 px ou mais.")
-        if medidas["grade"] < L["grade_razao_min"]:
-            aviso("sem_grade", "A grade do papel milimetrado não foi detectada com clareza.")
 
     if sugestao is not None:
         aviso("bordas", "A imagem parece ter bordas ou fundo além do papel. Há uma sugestão de recorte "

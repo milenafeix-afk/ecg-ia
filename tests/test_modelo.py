@@ -44,6 +44,24 @@ def test_mapa_rgba(modelo_falso):
     assert reduzida.width == 800 and mapa.size == reduzida.size and mapa.mode == "RGBA"
 
 
+def test_modelo_dividido_da_o_mesmo_resultado(modelo_falso, pasta_modelo_falso, tmp_path):
+    """O modelo do site tem os pesos em arquivos .bin separados (D37): o resultado tem de ser idêntico."""
+    import shutil
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "training"))
+    from dividir_onnx import dividir
+    from backend.modelo import ModeloECG
+
+    arquivos = dividir(pasta_modelo_falso / "modelo_ecg.onnx", tmp_path, limite_mb=0.05)
+    assert len(arquivos) >= 2 and arquivos[1].suffix == ".bin"   # estrutura + arquivo(s) de pesos
+    shutil.copy(pasta_modelo_falso / "modelo_ecg.json", tmp_path)
+    dividido = ModeloECG(tmp_path / "modelo_ecg.onnx", tmp_path / "modelo_ecg.json")
+    img = it.ecg_sintetico()
+    a, b = modelo_falso.prever(img), dividido.prever(img)
+    assert np.array_equal(a.probabilidades, b.probabilidades) and np.array_equal(a.cam, b.cam)
+
+
 def test_determinismo(modelo_falso):
     img = it.ecg_sintetico()
     assert np.array_equal(modelo_falso.prever(img).probabilidades, modelo_falso.prever(img).probabilidades)

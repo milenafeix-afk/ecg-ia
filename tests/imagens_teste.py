@@ -65,6 +65,31 @@ def escura(img: Image.Image) -> Image.Image:
     return Image.fromarray((np.asarray(img) * 0.15).astype(np.uint8))
 
 
+def foto_cartao(semente: int = 0, clara: bool = False) -> Image.Image:
+    """
+    Imagem que NÃO é ECG, parecida com um cartão de foto: fundo claro, uma "foto" (textura colorida suave),
+    enfeites redondos e texto. Serve para testar se o controle de qualidade recusa o que não é ECG.
+    """
+    from PIL import ImageDraw
+    rng = np.random.default_rng(semente)
+    W, H = 2000, 1400
+    base = np.full((H, W, 3), (245, 240, 230), np.uint8)
+    pequena = rng.integers(0, 255, (H // 40, W // 40, 3), dtype=np.uint8)
+    textura = cv2.resize(pequena, (W, H), interpolation=cv2.INTER_CUBIC)
+    base[150:1100, 300:1700] = (textura[150:1100, 300:1700] * 0.8).astype(np.uint8)
+    img = Image.fromarray(base)
+    d = ImageDraw.Draw(img)
+    for _ in range(12):
+        cx, cy = int(rng.integers(0, W)), int(rng.integers(0, H))
+        d.ellipse([cx, cy, cx + 80, cy + 80], fill=tuple(int(v) for v in rng.integers(0, 255, 3)))
+    d.text((800, 1200), "Turma 2026", fill=(60, 90, 60))
+    if clara:
+        arr = np.asarray(img).copy()
+        arr[arr.sum(axis=2) > 600] = 255
+        img = Image.fromarray(arr)
+    return img
+
+
 def com_bordas(img: Image.Image, borda: int = 250) -> Image.Image:
     """ECG sobre um fundo cinza-escuro, como uma foto sobre a mesa."""
     fundo = Image.new("RGB", (img.width + 2 * borda, img.height + 2 * borda), (90, 80, 70))
