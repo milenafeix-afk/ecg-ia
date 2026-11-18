@@ -38,7 +38,7 @@ Aplicação web acadêmica da disciplina Projetos de Inovação com IA. Recebe a
 - Métricas no teste: acurácia, matriz de confusão e precisão/sensibilidade por classe, com a ressalva de que o teste é pequeno (infarto terá cerca de 5 imagens).
 - Não melhore métricas excluindo classes sem justificativa. Classes com desempenho ruim são documentadas, não escondidas.
 - **Limitações a declarar no site, no PDF e na apresentação:** base pequena (491 imagens únicas) e desequilibrada; cópia da base Mendeley de Khan et al., provavelmente de um único centro; resultado da classe infarto pouco confiável; risco de o modelo aprender características do aparelho ou do papel em vez do traçado; "batimento anormal" não identifica qual alteração existe; a classe "infarto" reproduz o rótulo da base e não confirma um infarto em andamento.
-- **[PENDENTE]** Texto do aviso fixo exibido quando a classe prevista for infarto.
+- Texto do aviso fixo exibido quando a classe prevista for infarto: aprovado em D33 (`backend/textos.py`).
 
 ## Regras clínicas, privacidade e segurança
 - Ferramenta experimental e educacional; **não é diagnóstico**. O aviso aparece na interface, no PDF e no chatbot.

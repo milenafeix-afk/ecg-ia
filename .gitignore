@@ -19,7 +19,7 @@ venv/
 # Saídas temporárias
 outputs/
 amostras_*.png
-frontend/_teste_*.png
+frontend/_teste_*
 
 # Imagens da base copiadas para testes locais (licença CC BY-NC; não versionar)
 amostras/
