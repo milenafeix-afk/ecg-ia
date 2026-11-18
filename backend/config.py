@@ -28,7 +28,7 @@ LIMITE_CHAT_MIN = int(os.getenv("ECG_LIMITE_CHAT_MIN", "10"))
 
 # Chatbot (D6, D27)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()   # D38
 GEMINI_TIMEOUT_S = 25.0
 CHAT_MAX_PERGUNTA = 500
 CHAT_MAX_HISTORICO = 6
