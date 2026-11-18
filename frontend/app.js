@@ -98,7 +98,10 @@ async function carregarInfoModelo() {
       alvo.append(el("p", "", "Métricas do conjunto de teste: ainda não disponíveis (arquivo resultado_teste.json ausente)."));
       return;
     }
-    alvo.append(el("p", "", `Conjunto de teste: ${m.n_teste} imagens · acurácia ${pct(m.acuracia)} · F1 macro ${m.f1_macro.toFixed(3).replace(".", ",")}. ` +
+    const valores = m.matriz_confusao ? m.matriz_confusao.valores : null;
+    const acertos = valores ? valores.reduce((s, linha, i) => s + linha[i], 0) : null;
+    const acuracia = acertos !== null ? `${pct(acertos / m.n_teste)} (${acertos} de ${m.n_teste})` : pct(m.acuracia);
+    alvo.append(el("p", "", `Conjunto de teste: ${m.n_teste} imagens · acurácia ${acuracia} · F1 macro ${m.f1_macro.toFixed(3).replace(".", ",")}. ` +
       "O teste é pequeno: com poucas imagens por classe, os números variam muito."));
     const nomes = Object.fromEntries((j.classes || []).map((c) => [c.classe, c.nome]));
     const rolar = el("div", "tabela-rolar");

@@ -138,7 +138,13 @@ def gerar_pdf(a: Analise) -> bytes:
     m = _metricas_teste()
     if m:
         titulo("Desempenho do modelo no conjunto de teste")
-        paragrafo(f"Imagens de teste: {m.get('n_teste')}  |  acurácia: {_pct(m.get('acuracia', 0))}  |  "
+        valores = (m.get("matriz_confusao") or {}).get("valores")
+        if valores and m.get("n_teste"):
+            acertos = sum(linha[i] for i, linha in enumerate(valores))
+            acuracia = f"{_pct(acertos / m['n_teste'])} ({acertos} de {m['n_teste']})"
+        else:
+            acuracia = _pct(m.get("acuracia", 0))
+        paragrafo(f"Imagens de teste: {m.get('n_teste')}  |  acurácia: {acuracia}  |  "
                   f"F1 macro: {m.get('f1_macro', 0):.3f}. O teste é pequeno: os números variam muito com poucas imagens.", 9)
         for c, v in m.get("por_classe", {}).items():
             ic = v.get("sensibilidade_IC95_wilson") or [None, None]
