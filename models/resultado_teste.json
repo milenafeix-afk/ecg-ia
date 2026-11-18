@@ -1,16 +1,16 @@
 {
- "checkpoint_md5": "b4eb138fa4e9ee03ddd8be9910ec2373",
- "epoca_escolhida": 8,
- "f1_macro_validacao": 0.9161,
+ "checkpoint_md5": "ee8c2530164e4973add6c6e7a890e994",
+ "epoca_escolhida": 11,
+ "f1_macro_validacao": 0.9412,
  "n_teste": 74,
- "acuracia": 0.9324,
- "f1_macro": 0.867,
+ "acuracia": 0.9595,
+ "f1_macro": 0.9311,
  "por_classe": {
   "infarto": {
    "n": 4,
-   "precisao": 0.5,
+   "precisao": 1.0,
    "sensibilidade": 0.75,
-   "f1": 0.6,
+   "f1": 0.857,
    "sensibilidade_IC95_wilson": [
     0.301,
     0.954
@@ -19,18 +19,18 @@
   "batimento_anormal": {
    "n": 35,
    "precisao": 1.0,
-   "sensibilidade": 0.886,
-   "f1": 0.939,
+   "sensibilidade": 0.943,
+   "f1": 0.971,
    "sensibilidade_IC95_wilson": [
-    0.74,
-    0.955
+    0.814,
+    0.984
    ]
   },
   "historico_infarto": {
    "n": 13,
-   "precisao": 0.867,
+   "precisao": 0.812,
    "sensibilidade": 1.0,
-   "f1": 0.929,
+   "f1": 0.897,
    "sensibilidade_IC95_wilson": [
     0.772,
     1.0
@@ -62,9 +62,9 @@
     0
    ],
    [
-    3,
-    31,
-    1,
+    0,
+    33,
+    2,
     0
    ],
    [
@@ -80,5 +80,10 @@
     22
    ]
   ]
+ },
+ "mcnemar_vs_resnet18": {
+  "so_resnet_acertou": 0,
+  "so_convnext_acertou": 2,
+  "p_valor": 0.5
  }
 }
