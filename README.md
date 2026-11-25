@@ -80,7 +80,7 @@ frontend/    Interface web (HTML, CSS e JavaScript puro)
 models/      Modelo exportado (ONNX) e metadados
 training/    Código e notebooks do Colab
 tests/       Testes automatizados
-docs/        Decisões técnicas, requisitos e cronograma (docs/arquivo/: documentos fora do MVP)
+docs/        Decisões técnicas e requisitos (docs/arquivo/: documentos fora do MVP)
 ```
 
 ## Como rodar os testes
