@@ -72,6 +72,47 @@ def test_pedido_ao_gemini(monkeypatch):
     assert capturado["corpo"]["contents"][0]["role"] == "model"
 
 
+def test_pedido_leva_explicacao_e_metricas_da_classe(monkeypatch):
+    """A explicação da classe prevista e as métricas do teste vão no pedido (sem imagem, sem dado pessoal)."""
+    from backend import textos
+    resultado = {"nome": "Histórico de infarto", "confianca_baixa": False,
+                 "pontuacoes": [{"nome": "Histórico de infarto", "pontuacao": 0.99}]}
+    ctx = chatbot.contexto_da_analise(resultado, {"aprovada": True, "avisos": [], "problemas": []}, "2026-12-07")
+    pedido = chatbot.montar_pedido(chatbot.verificar(ctx), "O que quer dizer?", [])
+    sistema = pedido["systemInstruction"]["parts"][0]["text"]
+    assert textos.CLASSES["historico_infarto"]["explicacao"] in sistema
+    assert textos.CLASSES["normal"]["explicacao"] not in sistema      # só a classe prevista
+    if config.ARQ_RESULTADO_TESTE.exists():
+        info = chatbot.informacoes_do_projeto(chatbot.verificar(ctx))
+        por_classe = info["teste_do_modelo"]["por_classe"]
+        assert set(por_classe) == {c["nome"] for c in textos.CLASSES.values()}
+        assert "imagens desta classe" in por_classe["Histórico de infarto"]["sensibilidade_em_palavras"]
+    assert "base64" not in sistema and "jpeg" not in sistema.lower()
+
+
+def test_contagens_da_matriz():
+    matriz = {"linhas_real_colunas_previsto": ["a", "b"], "valores": [[3, 1], [2, 5]]}
+    c = chatbot._contagens(matriz, "b")
+    assert c["sensibilidade_em_palavras"].startswith("reconheceu 5 das 7")
+    assert c["precisao_em_palavras"].startswith("das 6 vezes") and c["precisao_em_palavras"].endswith("5 estavam certas")
+    assert chatbot._contagens({}, "b") == {}
+
+
+def test_pedido_sem_classe_prevista():
+    """Imagem recusada pela qualidade: sem classe, sem explicação de classe, e o pedido continua válido."""
+    ctx = chatbot.contexto_da_analise(None, {"aprovada": False, "avisos": [], "problemas": [{"mensagem": "x"}]}, "d")
+    info = chatbot.informacoes_do_projeto(chatbot.verificar(ctx))
+    assert "explicacao_da_classe_prevista" not in info
+
+
+def test_gemini_sobrecarregado_503(monkeypatch):
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "chave-falsa")
+    cliente = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    with pytest.raises(chatbot.ErroChat) as e:
+        chatbot.perguntar(contexto_exemplo(), "Oi?", cliente=cliente)
+    assert e.value.status == 503 and "sobrecarregado" in e.value.mensagem
+
+
 def test_gemini_limite_429(monkeypatch):
     monkeypatch.setattr(config, "GEMINI_API_KEY", "chave-falsa")
     cliente = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429)))
